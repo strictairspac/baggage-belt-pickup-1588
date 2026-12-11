@@ -37,6 +37,22 @@ def parser():
     changes.add_argument("--limit", type=int, default=25)
     events = commands.add_parser("audit", help="Read the mutation trail")
     events.add_argument("--after", type=int, default=0)
+    handover = commands.add_parser("handover", help="交班统计：旧/新版转盘指引拒领占比同刻读数")
+    handover_report = commands.add_parser("handover-report",
+                                          help="交班统计：旧/新版转盘指引拒领占比同刻读数")
+    handover_seed = commands.add_parser("handover-seed",
+                                        help="载入平洲交班情景（旧指引10001次、新指引10000次）")
+    handover_seed.add_argument("--with-pending", action="store_true",
+                               help="同时放入登记员手中待补登的旧版回执（pending，暂不计入）")
+    handover_register = commands.add_parser("handover-register",
+                                            help="补登一张拒领回执（按回执编号幂等，断线重试不重复计数）")
+    handover_register.add_argument("input")
+    handover_register.add_argument("--key", default=None,
+                                   help="重试幂等键；缺省时按回执编号派生")
+    handover_receipts = commands.add_parser("handover-receipts",
+                                            help="列出已入账拒领回执，与笔数逐张核对")
+    handover_receipts.add_argument("--version", choices=("old", "new"), default=None)
+    handover_receipts.add_argument("--limit", type=int, default=200)
     serve = commands.add_parser("serve", help="Start the standard-library HTTP service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", default=8000, type=int)

@@ -52,6 +52,15 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command in {"handover", "handover-report"}:
+        return service.handover_report(actor)
+    if command == "handover-seed":
+        return service.handover_seed(actor, args.with_pending)
+    if command == "handover-receipts":
+        return service.handover_receipts(actor, args.version, args.limit)
+    if command == "handover-register":
+        body = input_file(args.input)
+        return service.handover_register(actor, body, args.key)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

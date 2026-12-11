@@ -55,6 +55,15 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path in {"/v1/handover", "/v1/handover/report",
+                "/v1/shift-handover", "/v1/shift-handover/report"}:
+        return service.handover_report(actor)
+    if path in {"/v1/handover/receipts", "/v1/shift-handover/receipts"}:
+        version = query.get("version")
+        if version is not None and version not in {"old", "new"}:
+            raise BusinessError("Invalid version; expected old or new")
+        return service.handover_receipts(
+            actor, version, query_integer(query, "limit", 200))
     raise Missing("No such endpoint")
 
 
@@ -65,6 +74,11 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path in {"/v1/handover/receipts", "/v1/handover/register",
+                "/v1/shift-handover/register", "/v1/shift-handover/receipts"}:
+        return service.handover_register(actor, payload, key)
+    if path in {"/v1/handover/seed", "/v1/shift-handover/seed"}:
+        return service.handover_seed(actor, bool(payload.get("with_pending", False)))
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

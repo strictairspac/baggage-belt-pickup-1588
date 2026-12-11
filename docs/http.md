@@ -19,9 +19,28 @@
 | POST | /v1/operate | command、payload、expected_generation |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
+| GET | /v1/handover | 交班读数：两版指引发放数、已确认拒领笔数、精确占比差与调派结论（别名 `/v1/handover/report`、`/v1/shift-handover`） |
+| GET | /v1/handover/receipts | 已入账拒领回执清单，可选 `version=old|new`、`limit`（别名 `/v1/shift-handover/receipts`） |
+| POST | /v1/handover/receipts | 补登一张拒领回执：`receipt_id`、`version`（old/new 或 旧版/新版）、可选 `guidance_seq`、`note`；按回执编号幂等（别名 `/v1/handover/register`、`/v1/shift-handover/register`） |
+| POST | /v1/handover/seed | 载入交班情景（10001/10000 次指引、各 1 张回执），可选 `with_pending=true` 预置待确认旧回执 |
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。
+
+## 交班统计与拒领回执
+
+`GET /v1/handover` 的笔数（`versions.<old|new>.issued/refusals` 与 `counts`）、
+回执清单和 `comparison` 中的占比变化来自同一个 SQLite 读事务快照，对应同一刻的账。
+比率使用精确分数比较（`rate_exact`、`relative_change_exact`、
+`rate_difference_exact`），同时给出全精度浮点与足够多位的百分比文本；
+`direction` 仅在两版比率精确相等时为 `equal`，此时 `decision.mobile_post_to` 为 `null`
+并报持平。初始情景（旧 1/10001、新 1/10000）为 `new_higher`，相对变化恰为 `1/10000`
+（0.01%）；补登旧版回执后（旧 2/10001）翻为 `new_lower`，`mobile_post_to=old`。
+
+补登以 `receipt_id` 为业务幂等键：同一回执的断线重试（无论是否复用
+Idempotency-Key、是否并发）只计一次；同编号不同内容返回 409。`status=pending` 的
+在途回执不计入拒领，经同一补登接口确认后才计入。四个柜台并发读数走聚合索引，
+最慢查询预算 400ms。读接口对 viewer 开放，补登/播种需要 editor 或 publisher。
 
 ## 变更发布
 

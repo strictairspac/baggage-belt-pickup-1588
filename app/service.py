@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, handover, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -13,6 +13,7 @@ class CatalogService:
     def __init__(self, database):
         self.store = Store(database)
         self.store.initialize()
+        self.handover = handover.HandoverService(store=self.store)
 
     def seed(self):
         with self.store.transaction(write=True) as db:
@@ -75,6 +76,19 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    # -- 平洲站交班统计：同刻快照读数、回执幂等补登与情景播种 ----------
+    def handover_report(self, actor):
+        return self.handover.report(actor)
+
+    def handover_receipts(self, actor, version=None, limit=200):
+        return self.handover.receipts(actor, version, limit)
+
+    def handover_seed(self, actor, with_pending=False):
+        return self.handover.seed(actor, with_pending)
+
+    def handover_register(self, actor, payload, key=None):
+        return self.handover.register(actor, payload, key)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else
