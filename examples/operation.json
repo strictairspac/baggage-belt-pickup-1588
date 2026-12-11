@@ -1,0 +1,12 @@
+{
+  "command": "backfill_reader_scan",
+  "expected_generation": 1,
+  "payload": {
+    "bag": "BAG-87",
+    "scan": "SCAN-4",
+    "position": "BELT-8",
+    "reader": "READER-6",
+    "time": 171,
+    "arrived": 187
+  }
+}
